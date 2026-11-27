@@ -1,0 +1,72 @@
+{
+  "topic": "sepsis / septic shock (SSC Hour-1 Bundle / lactate / PCT / vasopressor / antimicrobial stewardship)",
+  "year": "2026",
+  "snapshotDate": "2026-11-27",
+  "tool": "unified-trial-mcp @ /Users/qinxiaoqiang/Downloads/unified_search_trials/dist/src/cli/main.js",
+  "queries": [
+    {
+      "keyword": "sepsis OR septic shock",
+      "note": "核心联合检索"
+    },
+    {
+      "keyword": "sepsis",
+      "note": "英文标准名"
+    },
+    {
+      "keyword": "septic shock",
+      "note": "脓毒性休克"
+    },
+    {
+      "keyword": "sepsis bundle OR procalcitonin sepsis",
+      "note": "集束化与降钙素原降阶梯"
+    },
+    {
+      "keyword": "脓毒症",
+      "note": "中文标准名"
+    }
+  ],
+  "perSourceLimit": 25,
+  "recordCount": 63,
+  "relevantCount": 30,
+  "dbCount": 63,
+  "sourceStatusRows": 35,
+  "channels": [
+    {
+      "sourceId": "chinadrugtrials",
+      "state": "NEEDS_SETUP"
+    },
+    {
+      "sourceId": "xyb_chinadrugtrials_archive",
+      "state": "NEEDS_SETUP"
+    },
+    {
+      "sourceId": "chictr_online",
+      "state": "FAILED"
+    },
+    {
+      "sourceId": "chictr_pancreatic_archive",
+      "state": "NEEDS_SETUP"
+    },
+    {
+      "sourceId": "ctv",
+      "state": "SUCCESS"
+    },
+    {
+      "sourceId": "ictrp",
+      "state": "NEEDS_SETUP"
+    }
+  ],
+  "honesty": {
+    "offlineCorpora": "仅记录真实 MCP 在线通道终态，FAILED/TIMEOUT 不计入已查过",
+    "statusWording": "登记 ≠ 有效 ≠ 安全 ≠ 可入组；状态一律\"登记状态，未核实\"",
+    "mergeRule": "仅同一登记号（NCT/ChiCTR/CDE 等）合并，其余并排保留来源"
+  },
+  "files": {
+    "trials-2026.jsonl": {
+      "sha256": "36d9afe058899136d0d5a1f994729e980e68ab4dd61d2c14fd0012f9bd6d8411"
+    },
+    "sepsis_trials_2026.sqlite": {
+      "sha256": "dd041dac0a29aa3d74c6cf37650b5caef90900378b6da059243a7296b3f5f825"
+    }
+  }
+}

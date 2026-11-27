@@ -1,0 +1,5 @@
+- insert:
+    - id: sepsis-main
+      name: "@xyb-community/sepsis-workbench"
+      config:
+        root: !!js dshHomePath('sepsis')

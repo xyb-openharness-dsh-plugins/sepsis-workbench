@@ -1,0 +1,18 @@
+{
+  "packageName": "@xyb-community/sepsis-workbench",
+  "title": "小清源宝工作台 · 脓毒症与严重感染",
+  "repository": "https://github.com/xyb-openharness-dsh-plugins/sepsis-workbench",
+  "description": "脓毒症/严重感染风险（Sepsis · CX-003）患者与照护者工作台：SSC Hour-1 Bundle黄金窗与导管安全红线、血乳酸/PCT/MAP趋势、抗感染与液体复苏泳道及临床研究匹配",
+  "slug": "sepsis",
+  "targetUsers": "肿瘤或免疫低下合并脓毒症/严重感染风险的患者及照护者",
+  "scenario": "qSOFA/SOFA客观要素整理、SSC 1小时集束化黄金窗记录、血乳酸与MAP灌注追踪、临床研究线索核对",
+  "completion": "M0-M7 全周期可安装交付并跑通数据目录、临床研究、档案新建与 MinerU 解析闭环",
+  "coreFlow": [
+    "感染源与qSOFA要素建档",
+    "乳酸PCT与MAP双轨监测",
+    "Hour-1 Bundle与抗感染降阶梯",
+    "临床研究匹配与急诊沟通清单"
+  ],
+  "layoutMode": "business-first",
+  "businessWidth": 0.65
+}
