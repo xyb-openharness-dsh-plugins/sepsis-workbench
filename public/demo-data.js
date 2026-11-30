@@ -297,6 +297,50 @@ window.DEMO_DATA = {
       hospitals: [
         { name: '示范三甲医院', dept: '急诊医学科 / EICU / 肝胆外科', contact: '急诊抢救绿色通道' }
       ],
+      emergencyHospitals: [
+        {
+          id: 'sep-a-h1',
+          rank: 1,
+          pathwayGroup: 'er_icu',
+          name: '示范三甲医院 · 急诊抢救中心 / EICU',
+          dept: '急诊医学科 / EICU',
+          doctor: '张主任（急诊重症团队）',
+          phone: '010-8000-1120',
+          address: '急诊楼1层抢救区（距家约18分钟）',
+          greenChannel: '24h 脓毒症 Hour-1 绿色通道（1h 内血培养+乳酸+首剂广谱抗菌药）',
+          capabilities: ['24h 动脉血气乳酸即测', '去甲肾上腺素微量泵', 'EICU 床旁监测'],
+          capabilityVerified: true,
+          note: '既往 T0 38 分钟完成首剂美罗培南的原接诊团队'
+        },
+        {
+          id: 'sep-a-h2',
+          rank: 2,
+          pathwayGroup: 'drain_source',
+          name: '示范肝胆中心 · 介入放射科与肝胆外科',
+          dept: '肝胆介入 / 胆道外引流组',
+          doctor: '李主任（PTCD / ERCP 团队）',
+          phone: '010-8000-2390',
+          address: '外科楼4层介入导管室（距家约25分钟）',
+          greenChannel: '6–12h 急性胆道梗阻感染源急诊引流/PTCD 复位通道',
+          capabilities: ['24h 急诊 PTCD / ERCP', '胆汁培养与引流管复位', '外科急诊会诊'],
+          capabilityVerified: true,
+          note: 'PTCD 引流管堵塞或胆道源脓毒症优先联动'
+        },
+        {
+          id: 'sep-a-h3',
+          rank: 3,
+          pathwayGroup: 'vascular_line',
+          name: '示范三甲医院 · 血管通路与静疗护理中心',
+          dept: '静疗专科 / 感染科',
+          doctor: '王护士长（静疗导管团队）',
+          phone: '010-8000-3105',
+          address: '门诊综合楼3层静疗中心',
+          greenChannel: '双套血培养规范采样与感染导管评估/拔管通道',
+          capabilities: ['外周+导管双套血培养', 'CRBSI 拔管与尖端培养', '严禁强行冲管复核'],
+          capabilityVerified: true,
+          note: '寒战高热时禁止居家自行冲管，到院由专科团队评估'
+        }
+      ],
       savedTrials: [
         {
           nctId: 'NCT05841290',
@@ -435,6 +479,50 @@ window.DEMO_DATA = {
       ],
       hospitals: [
         { name: '示范三甲医院', dept: '感染科 / 乳腺肿瘤内科', contact: '血管通路护理门诊' }
+      ],
+      emergencyHospitals: [
+        {
+          id: 'sep-b-h1',
+          rank: 1,
+          pathwayGroup: 'vascular_line',
+          name: '示范三甲医院 · 血管通路护理中心 / 感染科',
+          dept: '静疗专科 / 感染科',
+          doctor: '刘主任 / 赵护士长（CRBSI 团队）',
+          phone: '010-8000-5188',
+          address: '肿瘤与感染住院部2层（距家约20分钟）',
+          greenChannel: 'PICC / 输液港寒战高热急诊双套血培养与规范拔管通道',
+          capabilities: ['双套血培养 DTP 测算', '无菌拔管与尖端培养', '抗菌药降阶梯门诊'],
+          capabilityVerified: true,
+          note: '原 PICC 置管与 CRBSI 拔管随访原团队'
+        },
+        {
+          id: 'sep-b-h2',
+          rank: 2,
+          pathwayGroup: 'er_icu',
+          name: '示范三甲医院 · 急诊科抢救室',
+          dept: '急诊医学科',
+          doctor: '急诊值班二线团队',
+          phone: '010-8000-1120',
+          address: '急诊楼1层（距家约20分钟）',
+          greenChannel: '24h 发热寒战伴低血压 Hour-1 复苏绿色通道',
+          capabilities: ['24h 双套血培养', '1h 内首剂广谱静脉抗菌药', '血乳酸与血气即测'],
+          capabilityVerified: true,
+          note: '夜间或节假日突发寒战高热首选急诊'
+        },
+        {
+          id: 'sep-b-h3',
+          rank: 3,
+          pathwayGroup: 'drain_source',
+          name: '示范综合医院 · 普外科与介入科',
+          dept: '介入放射科 / 普外科',
+          doctor: '急诊外科值班组',
+          phone: '010-8000-6670',
+          address: '外科楼3层（距家约30分钟）',
+          greenChannel: '腹腔/脓肿穿刺引流急诊备选通道',
+          capabilities: ['超声引导穿刺引流', '外科感染灶清创'],
+          capabilityVerified: true,
+          note: '备选感染源控制中心'
+        }
       ],
       savedTrials: []
     }

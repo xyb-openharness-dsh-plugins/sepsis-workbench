@@ -1,6 +1,6 @@
 {
   "name": "@xyb-community/sepsis-workbench",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "脓毒症/严重感染风险（Sepsis · CX-003）患者与照护者工作台：SSC Hour-1 Bundle黄金窗与导管安全红线、血乳酸/PCT/MAP趋势、抗感染与液体复苏泳道及临床研究匹配",
   "private": true,
   "type": "module",
