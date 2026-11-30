@@ -51,6 +51,7 @@
     erModalOpen: false,
     scoreMode: 'manual',
     scoreDraft: null,
+    scoreVoiceText: '',
     dragErHospId: null
   }
 
@@ -265,54 +266,99 @@
     return out
   }
 
+  function optNum(v) {
+    if (v === '' || v == null) return null
+    var n = Number(v)
+    return isFinite(n) ? n : null
+  }
+
   function computeSepsisScores(inp) {
-    var temp = Number(inp.bodyTempC) || 36.8
-    var sbp = Number(inp.sbpMmhg) || 110
-    var map = Number(inp.mapMmhg) || 75
-    var rr = Number(inp.respRate) || 18
-    var hr = Number(inp.heartRate) || 85
-    var spo2 = Number(inp.spo2Pct) || 97
-    var lac = Number(inp.lactate) || 1.2
-    var pct = Number(inp.pct) || 0.2
-    var plt = Number(inp.platelets) || 180
-    var cr = Number(inp.creatinineUmol) || 80
-    var mental = Boolean(inp.mentalChanged)
+    var temp = optNum(inp.bodyTempC)
+    var sbp = optNum(inp.sbpMmhg)
+    var map = optNum(inp.mapMmhg)
+    var rr = optNum(inp.respRate)
+    var hr = optNum(inp.heartRate)
+    var spo2 = optNum(inp.spo2Pct)
+    var lac = optNum(inp.lactate)
+    var pct = optNum(inp.pct)
+    var plt = optNum(inp.platelets)
+    var cr = optNum(inp.creatinineUmol)
+    var mental = (inp.mentalChanged === null || inp.mentalChanged === undefined) ? null : Boolean(inp.mentalChanged)
 
     /* 1. qSOFA 积分 (0-3) */
+    var qRr = rr == null ? null : (rr >= 22 ? 1 : 0)
+    var qSbp = sbp == null ? null : (sbp <= 100 ? 1 : 0)
+    var qMental = mental == null ? null : (mental ? 1 : 0)
     var qItems = []
-    if (rr >= 22) qItems.push('呼吸频率 ' + rr + ' ≥22 次/分 (+1)')
-    if (sbp <= 100) qItems.push('收缩压 ' + sbp + ' ≤100 mmHg (+1)')
-    if (mental) qItems.push('意识状态改变 (+1)')
-    var qsofaScore = qItems.length
+    if (qRr) qItems.push('呼吸频率 ' + rr + ' ≥22 次/分 (+1)')
+    if (qSbp) qItems.push('收缩压 ' + sbp + ' ≤100 mmHg (+1)')
+    if (qMental) qItems.push('意识状态改变 (+1)')
+    var qMissing = []
+    if (qRr == null) qMissing.push('呼吸频率')
+    if (qSbp == null) qMissing.push('收缩压')
+    if (qMental == null) qMissing.push('意识状态')
+    var qsofaScore = qMissing.length ? null : (qRr + qSbp + qMental)
+    var qVars = [
+      ['呼吸频率 RR ≥22', rr == null ? null : rr + ' 次/分 (+' + qRr + ')'],
+      ['收缩压 SBP ≤100', sbp == null ? null : sbp + ' mmHg (+' + qSbp + ')'],
+      ['意识状态改变', mental == null ? null : (mental ? '改变 (+1)' : '清醒 (+0)')]
+    ]
 
     /* 2. NEWS2 预警积分 (可用客观参数算术求和) */
-    var nRr = rr <= 8 ? 3 : (rr <= 11 ? 1 : (rr <= 20 ? 0 : (rr <= 24 ? 2 : 3)))
-    var nSpo2 = spo2 <= 91 ? 3 : (spo2 <= 93 ? 2 : (spo2 <= 95 ? 1 : 0))
-    var nSbp = sbp <= 90 ? 3 : (sbp <= 100 ? 2 : (sbp <= 110 ? 1 : (sbp <= 219 ? 0 : 3)))
-    var nHr = hr <= 40 ? 3 : (hr <= 50 ? 1 : (hr <= 90 ? 0 : (hr <= 110 ? 1 : (hr <= 130 ? 2 : 3))))
-    var nTemp = temp <= 35.0 ? 3 : (temp <= 36.0 ? 1 : (temp <= 38.0 ? 0 : (temp <= 39.0 ? 1 : 2)))
-    var nMental = mental ? 3 : 0
-    var news2Total = nRr + nSpo2 + nSbp + nHr + nTemp + nMental
-    var news2Detail = '呼吸' + nRr + ' + 血氧' + nSpo2 + ' + 收缩压' + nSbp + ' + 心率' + nHr + ' + 体温' + nTemp + ' + 意识' + nMental
+    var nRr = rr == null ? null : (rr <= 8 ? 3 : (rr <= 11 ? 1 : (rr <= 20 ? 0 : (rr <= 24 ? 2 : 3))))
+    var nSpo2 = spo2 == null ? null : (spo2 <= 91 ? 3 : (spo2 <= 93 ? 2 : (spo2 <= 95 ? 1 : 0)))
+    var nSbp = sbp == null ? null : (sbp <= 90 ? 3 : (sbp <= 100 ? 2 : (sbp <= 110 ? 1 : (sbp <= 219 ? 0 : 3))))
+    var nHr = hr == null ? null : (hr <= 40 ? 3 : (hr <= 50 ? 1 : (hr <= 90 ? 0 : (hr <= 110 ? 1 : (hr <= 130 ? 2 : 3)))))
+    var nTemp = temp == null ? null : (temp <= 35.0 ? 3 : (temp <= 36.0 ? 1 : (temp <= 38.0 ? 0 : (temp <= 39.0 ? 1 : 2))))
+    var nMental = mental == null ? null : (mental ? 3 : 0)
+    var nMissing = []
+    if (nRr == null) nMissing.push('呼吸频率')
+    if (nSpo2 == null) nMissing.push('血氧 SpO₂')
+    if (nSbp == null) nMissing.push('收缩压')
+    if (nHr == null) nMissing.push('心率')
+    if (nTemp == null) nMissing.push('体温')
+    if (nMental == null) nMissing.push('意识状态')
+    var news2Total = nMissing.length ? null : (nRr + nSpo2 + nSbp + nHr + nTemp + nMental)
+    var nVars = [
+      ['呼吸频率 RR', rr == null ? null : rr + ' 次/分 (+' + nRr + ')'],
+      ['血氧 SpO₂', spo2 == null ? null : spo2 + '% (+' + nSpo2 + ')'],
+      ['收缩压 SBP', sbp == null ? null : sbp + ' mmHg (+' + nSbp + ')'],
+      ['心率 HR', hr == null ? null : hr + ' 次/分 (+' + nHr + ')'],
+      ['体温', temp == null ? null : temp + ' °C (+' + nTemp + ')'],
+      ['意识状态', mental == null ? null : (mental ? '改变 (+3)' : '清醒 (+0)')]
+    ]
 
-    /* 3. SOFA 核心要素计数对照 */
+    /* 3. SOFA 核心器官要素对照 */
     var sofaHits = []
-    if (map < 70) sofaHits.push('循环 MAP ' + map + ' <70 mmHg')
-    if (plt < 100) sofaHits.push('凝血 PLT ' + plt + ' <100×10⁹/L')
-    else if (plt < 150) sofaHits.push('凝血 PLT ' + plt + ' <150×10⁹/L')
-    if (cr >= 171) sofaHits.push('肾脏 Cr ' + cr + ' ≥171 μmol/L')
-    else if (cr >= 110) sofaHits.push('肾脏 Cr ' + cr + ' ≥110 μmol/L')
-    if (spo2 < 92) sofaHits.push('呼吸 SpO₂ ' + spo2 + '% <92%')
+    if (map != null && map < 70) sofaHits.push('循环 MAP ' + map + ' <70 mmHg')
+    if (plt != null && plt < 100) sofaHits.push('凝血 PLT ' + plt + ' <100×10⁹/L')
+    else if (plt != null && plt < 150) sofaHits.push('凝血 PLT ' + plt + ' <150×10⁹/L')
+    if (cr != null && cr >= 171) sofaHits.push('肾脏 Cr ' + cr + ' ≥171 μmol/L')
+    else if (cr != null && cr >= 110) sofaHits.push('肾脏 Cr ' + cr + ' ≥110 μmol/L')
+    if (spo2 != null && spo2 < 92) sofaHits.push('呼吸 SpO₂ ' + spo2 + '% <92%')
     if (mental) sofaHits.push('神经意识状态改变')
-    if (lac > 2.0) sofaHits.push('灌注乳酸 ' + lac.toFixed(1) + ' >2.0 mmol/L')
-    if (pct >= 2.0) sofaHits.push('PCT ' + pct.toFixed(2) + ' ≥2.0 ng/mL')
+    if (lac != null && lac > 2.0) sofaHits.push('灌注乳酸 ' + lac.toFixed(1) + ' >2.0 mmol/L')
+    if (pct != null && pct >= 2.0) sofaHits.push('PCT ' + pct.toFixed(2) + ' ≥2.0 ng/mL')
+    var sVars = [
+      ['循环 MAP <70', map == null ? null : (map < 70 ? map + ' mmHg (触发)' : map + ' mmHg (平稳)')],
+      ['凝血 PLT <150/100', plt == null ? null : (plt < 100 ? plt + ' ×10⁹/L (+2)' : (plt < 150 ? plt + ' ×10⁹/L (+1)' : plt + ' ×10⁹/L (平稳)'))],
+      ['肾脏 Cr ≥110/171', cr == null ? null : (cr >= 171 ? cr + ' μmol/L (+2)' : (cr >= 110 ? cr + ' μmol/L (+1)' : cr + ' μmol/L (平稳)'))],
+      ['呼吸 SpO₂ <92%', spo2 == null ? null : (spo2 < 92 ? spo2 + '% (触发)' : spo2 + '% (平稳)')],
+      ['神经意识状态', mental == null ? null : (mental ? '改变 (触发)' : '清醒 (平稳)')],
+      ['灌注乳酸 >2.0', lac == null ? null : (lac > 2.0 ? lac.toFixed(1) + ' mmol/L (触发)' : lac.toFixed(1) + ' mmol/L (平稳)')],
+      ['感染指标 PCT ≥2.0', pct == null ? null : (pct >= 2.0 ? pct.toFixed(2) + ' ng/mL (触发)' : pct.toFixed(2) + ' ng/mL (平稳)')]
+    ]
 
     return {
       qsofaScore: qsofaScore,
       qItems: qItems,
+      qMissing: qMissing,
+      qVars: qVars,
       news2Total: news2Total,
-      news2Detail: news2Detail,
-      sofaHits: sofaHits
+      nMissing: nMissing,
+      nVars: nVars,
+      sofaHits: sofaHits,
+      sVars: sVars
     }
   }
 
@@ -910,64 +956,118 @@
     '</section>'
   }
 
-  function renderScoresUnified(prof) {
-    var draft = state.scoreDraft || defaultScoreInputs(prof)
+  function renderScoreVarRows(vars) {
+    return '<div class="score-vars">' + vars.map(function (v) {
+      var missingOne = v[1] == null
+      return '<div class="score-var' + (missingOne ? ' missing' : '') + '"><span>' + esc(v[0]) + '</span><b>' + (missingOne ? '待补' : esc(v[1])) + '</b></div>'
+    }).join('') + '</div>'
+  }
+
+  function renderScoreLiveArea(draft) {
     var sc = computeSepsisScores(draft)
-    var modeTabs = '<div class="score-mode-tabs">' +
-      '<button type="button" class="score-mode-btn' + (state.scoreMode === 'manual' ? ' active' : '') + '" data-action="set-score-mode" data-mode="manual">⌨️ 手工快速输入（实时算分）</button>' +
-      '<button type="button" class="score-mode-btn' + (state.scoreMode === 'voice' ? ' active' : '') + '" data-action="set-score-mode" data-mode="voice">🎙️ 语音/一句话急诊后录入</button>' +
-    '</div>'
+    var tVal = optNum(draft.bodyTempC), sbpVal = optNum(draft.sbpMmhg), mapVal = optNum(draft.mapMmhg)
+    var rrVal = optNum(draft.respRate), hrVal = optNum(draft.heartRate), spo2Val = optNum(draft.spo2Pct)
+    var lacVal = optNum(draft.lactate), pctVal = optNum(draft.pct), pltVal = optNum(draft.platelets), crVal = optNum(draft.creatinineUmol)
+    var mentalVal = (draft.mentalChanged === null || draft.mentalChanged === undefined) ? null : Boolean(draft.mentalChanged)
 
-    var voiceHtml = state.scoreMode === 'voice' ? (
-      '<div class="score-voice-box">' +
-        '<textarea id="unified-voice-input" rows="3" placeholder="直接说或粘贴急诊化验/体征，例如：今天体温 38.9 度，呼吸 24 次，收缩压 92，MAP 62，心率 114，血氧 93，乳酸 3.6，PCT 12.4，血小板 98，肌酐 148，意识模糊"></textarea>' +
-        '<div class="toolbar"><button type="button" class="btn-ghost" data-action="parse-voice-score">🎙️ 识别语音文本填入下方指标</button><small>识别后可核对下方数值，再点「保存并评分」写入 SQLite</small></div>' +
-      '</div>'
-    ) : ''
+    var qTag = sc.qsofaScore == null
+      ? '<span class="tag warn">待补字段</span>'
+      : '<span class="tag ' + (sc.qsofaScore >= 2 ? 'danger' : (sc.qsofaScore === 1 ? 'warn' : 'ok')) + '">' + (sc.qsofaScore >= 2 ? '命中 ≥2 项' : (sc.qsofaScore === 1 ? '命中 1 项' : '0 项命中')) + '</span>'
+    var qValue = sc.qsofaScore == null
+      ? '<div class="score-big-num" style="font-size:16px;color:var(--amber)">暂不合计</div><small>待补：' + esc(sc.qMissing.join(' / ')) + '</small>'
+      : '<div class="score-big-num">' + sc.qsofaScore + ' <small>/ 3 分</small></div>'
 
-    var formHtml = '<form id="unified-score-form">' +
-      '<div class="score-form-grid">' +
-        '<label class="fld"><span>日期</span><input name="date" type="date" value="' + esc(draft.date || '') + '"></label>' +
-        '<label class="fld"><span>体温 (°C)</span><input name="bodyTempC" type="number" step="0.1" value="' + esc(draft.bodyTempC) + '"></label>' +
-        '<label class="fld"><span>收缩压 SBP (mmHg)</span><input name="sbpMmhg" type="number" step="1" value="' + esc(draft.sbpMmhg) + '"></label>' +
-        '<label class="fld"><span>平均动脉压 MAP (mmHg)</span><input name="mapMmhg" type="number" step="1" value="' + esc(draft.mapMmhg) + '"></label>' +
-        '<label class="fld"><span>呼吸频率 RR (次/分)</span><input name="respRate" type="number" step="1" value="' + esc(draft.respRate) + '"></label>' +
-        '<label class="fld"><span>心率 HR (次/分)</span><input name="heartRate" type="number" step="1" value="' + esc(draft.heartRate) + '"></label>' +
-        '<label class="fld"><span>血氧 SpO₂ (%)</span><input name="spo2Pct" type="number" step="1" value="' + esc(draft.spo2Pct) + '"></label>' +
-        '<label class="fld"><span>动脉血乳酸 (mmol/L)</span><input name="lactate" type="number" step="0.1" value="' + esc(draft.lactate) + '"></label>' +
-        '<label class="fld"><span>降钙素原 PCT (ng/mL)</span><input name="pct" type="number" step="0.01" value="' + esc(draft.pct) + '"></label>' +
-        '<label class="fld"><span>血小板 PLT (×10⁹/L)</span><input name="platelets" type="number" step="1" value="' + esc(draft.platelets) + '"></label>' +
-        '<label class="fld"><span>血肌酐 Cr (μmol/L)</span><input name="creatinineUmol" type="number" step="1" value="' + esc(draft.creatinineUmol) + '"></label>' +
-        '<label class="fld"><span>意识状态</span><select name="mentalChanged"><option value="0"' + (!draft.mentalChanged ? ' selected' : '') + '>清醒</option><option value="1"' + (draft.mentalChanged ? ' selected' : '') + '>嗜睡/模糊/淡漠</option></select></label>' +
-      '</div>' +
-      '<div class="toolbar"><button type="button" class="btn-primary" data-action="save-unified-score">保存并评分</button><small>同源数据一次写入 SQLite，同时刷新下方 3 套算术对照与看板 3D 指标卡</small></div>' +
-    '</form>'
+    var nTag = sc.news2Total == null
+      ? '<span class="tag warn">待补字段</span>'
+      : '<span class="tag ' + (sc.news2Total >= 7 ? 'danger' : (sc.news2Total >= 5 ? 'warn' : 'ok')) + '">' + sc.news2Total + ' 分</span>'
+    var nValue = sc.news2Total == null
+      ? '<div class="score-big-num" style="font-size:16px;color:var(--amber)">暂不合计</div><small>待补：' + esc(sc.nMissing.join(' / ')) + '</small>'
+      : '<div class="score-big-num">' + sc.news2Total + ' <small>分</small></div>'
 
     var cardsHtml = '<div class="score-cards-grid">' +
       '<div class="score-result-card">' +
-        '<div class="fc-head"><strong>qSOFA 积分</strong><span class="tag ' + (sc.qsofaScore >= 2 ? 'danger' : (sc.qsofaScore === 1 ? 'warn' : 'ok')) + '">' + (sc.qsofaScore >= 2 ? '命中 ≥2 项' : (sc.qsofaScore === 1 ? '命中 1 项' : '0 项命中')) + '</span></div>' +
-        '<div class="score-big-num">' + sc.qsofaScore + ' <small>/ 3 分</small></div>' +
-        '<small>命中要素：' + esc(sc.qItems.join('；') || '无（呼吸/收缩压/意识均在常规范围）') + '</small>' +
+        '<div class="fc-head"><strong>qSOFA 快速序贯评分</strong>' + qTag + '</div>' +
+        qValue +
+        renderScoreVarRows(sc.qVars) +
         '<small>仅作已录客观数值算术对照，供急诊/重症医生参考</small>' +
       '</div>' +
       '<div class="score-result-card">' +
-        '<div class="fc-head"><strong>NEWS2 预警积分</strong><span class="tag ' + (sc.news2Total >= 7 ? 'danger' : (sc.news2Total >= 5 ? 'warn' : 'ok')) + '">' + sc.news2Total + ' 分</span></div>' +
-        '<div class="score-big-num">' + sc.news2Total + ' <small>分</small></div>' +
-        '<small>构成：' + esc(sc.news2Detail) + '</small>' +
+        '<div class="fc-head"><strong>NEWS2 早期预警评分</strong>' + nTag + '</div>' +
+        nValue +
+        renderScoreVarRows(sc.nVars) +
         '<small>按标准生理参数表实时累加，与上表同源同步</small>' +
       '</div>' +
       '<div class="score-result-card">' +
-        '<div class="fc-head"><strong>SOFA 核心要素计数对照</strong><span class="tag ' + (sc.sofaHits.length >= 2 ? 'danger' : (sc.sofaHits.length === 1 ? 'warn' : 'ok')) + '">' + sc.sofaHits.length + ' 项触发</span></div>' +
+        '<div class="fc-head"><strong>SOFA 核心器官要素对照</strong><span class="tag ' + (sc.sofaHits.length >= 2 ? 'danger' : (sc.sofaHits.length === 1 ? 'warn' : 'ok')) + '">' + sc.sofaHits.length + ' 项触发</span></div>' +
         '<div class="score-big-num">' + sc.sofaHits.length + ' <small>项要素</small></div>' +
-        '<small>触发项：' + esc(sc.sofaHits.join('、') || '当前所录核心器官指标均平稳') + '</small>' +
+        renderScoreVarRows(sc.sVars) +
         '<small>完整 SOFA 需结合氧合指数 PaO₂/FiO₂、胆红素及升压药剂量由医生核定</small>' +
       '</div>' +
     '</div>'
 
+    var sharedRows = [
+      ['呼吸频率 RR', '≥22 次/分 (+1)', '≤8/+3 · 9-11/+1 · 21-24/+2 · ≥25/+3', '—', rrVal != null ? rrVal + ' 次/分' : '未登记'],
+      ['收缩压 SBP / MAP', 'SBP ≤100 (+1)', 'SBP ≤90/+3 · 91-100/+2 · 101-110/+1', 'MAP <70 mmHg (循环)', (sbpVal != null ? 'SBP ' + sbpVal : '—') + ' / ' + (mapVal != null ? 'MAP ' + mapVal + ' mmHg' : '—')],
+      ['意识状态', '意识改变 (+1)', '新发意识改变 (+3)', '意识改变 (神经)', mentalVal === true ? '嗜睡/模糊/淡漠' : (mentalVal === false ? '清醒' : '未登记')],
+      ['血氧 SpO₂ / 体温 / 心率', '—', 'SpO₂≤95 · 体温 · 心率分档', 'SpO₂ <92% (呼吸)', (spo2Val != null ? spo2Val + '%' : '—') + ' / ' + (tVal != null ? tVal + '°C' : '—') + ' / ' + (hrVal != null ? hrVal + ' 次/分' : '—')],
+      ['血小板 PLT / 血肌酐 Cr', '—', '—', 'PLT <150/<100 · Cr ≥110/171', (pltVal != null ? pltVal + ' ×10⁹/L' : '—') + ' / ' + (crVal != null ? crVal + ' μmol/L' : '—')],
+      ['动脉乳酸 / 降钙素原 PCT', '—', '—', '乳酸 >2.0 · PCT ≥2.0 (灌注/感染)', (lacVal != null ? lacVal.toFixed(1) + ' mmol/L' : '—') + ' / ' + (pctVal != null ? pctVal.toFixed(2) + ' ng/mL' : '—')]
+    ]
+
+    var tableHtml = '<div class="section-title"><div><h2>三套评分共享变量实时对照表</h2><p>同一份记录同步驱动 qSOFA · NEWS2 · SOFA 核心器官要素。</p></div></div>' +
+      '<div class="card"><table class="data-table"><thead><tr><th>变量</th><th>qSOFA</th><th>NEWS2</th><th>SOFA 核心要素</th><th>当前输入值</th></tr></thead><tbody>' +
+      sharedRows.map(function (r) {
+        return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td></tr>'
+      }).join('') +
+      '</tbody></table><p class="small-note">「未登记」不是「正常」；本台不会把没记录的字段当作 0 分。</p></div>'
+
+    return cardsHtml + tableHtml
+  }
+
+  function renderScoresUnified(prof) {
+    var draft = state.scoreDraft || defaultScoreInputs(prof)
+    var badgeText = state.scoreDraft ? '⚡ 实时试算中（未保存）' : '✓ 已同步本机档案/SQLite'
+    var modeTabs = '<div class="score-mode-tabs">' +
+      '<button type="button" class="score-mode-btn' + (state.scoreMode === 'manual' ? ' active' : '') + '" data-action="set-score-mode" data-mode="manual">⌨️ 手工快速输入（实时算分）</button>' +
+      '<button type="button" class="score-mode-btn' + (state.scoreMode === 'voice' ? ' active' : '') + '" data-action="set-score-mode" data-mode="voice">🎙️ 语音/一句话急诊后录入（写库）</button>' +
+      '<span id="score-live-badge" class="score-live-badge">' + badgeText + '</span>' +
+    '</div>'
+
+    var voiceHtml = '<div class="score-voice-box">' +
+      '<textarea id="unified-voice-input" rows="3" placeholder="直接说或粘贴急诊化验/体征，例如：今天体温 38.9 度，呼吸 24 次，收缩压 92，MAP 62，心率 114，血氧 93，乳酸 3.6，PCT 12.4，血小板 98，肌酐 148，意识模糊">' + esc(state.scoreVoiceText || '') + '</textarea>' +
+      '<div class="toolbar">' +
+        '<button type="button" class="btn-primary" data-action="save-voice-score">保存并评分</button>' +
+        '<button type="button" class="btn-ghost" data-action="fill-voice-sample">填入急诊口述示例</button>' +
+        '<small>解析后自动生成化验/体征记录写入本机 SQLite，并同步更新 qSOFA、NEWS2、SOFA 与看板 3D 指标卡</small>' +
+      '</div>' +
+    '</div>'
+
+    var formHtml = '<form id="unified-score-form">' +
+      '<div class="score-form-grid">' +
+        '<label class="fld"><span>日期</span><input name="date" type="date" value="' + esc(draft.date || '') + '"></label>' +
+        '<label class="fld"><span>体温 (°C)</span><input name="bodyTempC" type="number" step="0.1" value="' + (draft.bodyTempC == null ? '' : esc(draft.bodyTempC)) + '"></label>' +
+        '<label class="fld"><span>收缩压 SBP (mmHg)</span><input name="sbpMmhg" type="number" step="1" value="' + (draft.sbpMmhg == null ? '' : esc(draft.sbpMmhg)) + '"></label>' +
+        '<label class="fld"><span>平均动脉压 MAP (mmHg)</span><input name="mapMmhg" type="number" step="1" value="' + (draft.mapMmhg == null ? '' : esc(draft.mapMmhg)) + '"></label>' +
+        '<label class="fld"><span>呼吸频率 RR (次/分)</span><input name="respRate" type="number" step="1" value="' + (draft.respRate == null ? '' : esc(draft.respRate)) + '"></label>' +
+        '<label class="fld"><span>心率 HR (次/分)</span><input name="heartRate" type="number" step="1" value="' + (draft.heartRate == null ? '' : esc(draft.heartRate)) + '"></label>' +
+        '<label class="fld"><span>血氧 SpO₂ (%)</span><input name="spo2Pct" type="number" step="1" value="' + (draft.spo2Pct == null ? '' : esc(draft.spo2Pct)) + '"></label>' +
+        '<label class="fld"><span>动脉血乳酸 (mmol/L)</span><input name="lactate" type="number" step="0.1" value="' + (draft.lactate == null ? '' : esc(draft.lactate)) + '"></label>' +
+        '<label class="fld"><span>降钙素原 PCT (ng/mL)</span><input name="pct" type="number" step="0.01" value="' + (draft.pct == null ? '' : esc(draft.pct)) + '"></label>' +
+        '<label class="fld"><span>血小板 PLT (×10⁹/L)</span><input name="platelets" type="number" step="1" value="' + (draft.platelets == null ? '' : esc(draft.platelets)) + '"></label>' +
+        '<label class="fld"><span>血肌酐 Cr (μmol/L)</span><input name="creatinineUmol" type="number" step="1" value="' + (draft.creatinineUmol == null ? '' : esc(draft.creatinineUmol)) + '"></label>' +
+        '<label class="fld"><span>意识状态</span><select name="mentalChanged"><option value="0"' + (!draft.mentalChanged ? ' selected' : '') + '>清醒</option><option value="1"' + (draft.mentalChanged ? ' selected' : '') + '>嗜睡/模糊/淡漠</option></select></label>' +
+      '</div>' +
+      '<div class="toolbar">' +
+        '<button type="button" class="btn-primary" data-action="save-unified-score">保存并评分</button>' +
+        '<button type="button" class="btn-ghost" data-action="reset-unified-score">恢复档案已存值</button>' +
+        '<small>修改上方任意字段，下方三套评分即时重算；点击保存后写入 SQLite</small>' +
+      '</div>' +
+    '</form>'
+
     return '<section class="card">' +
       '<div class="card-head"><div><h2>同源多评分统一工作台（qSOFA + NEWS2 + SOFA 核心要素）</h2><p>急诊后通过语音或手工快速录入同一组化验与体征，点击「保存并评分」写入本机 SQLite 并同步更新全部评分与指标卡</p></div></div>' +
-      '<div class="score-unified-box">' + modeTabs + voiceHtml + formHtml + '</div>' +
-      cardsHtml +
+      '<div class="score-unified-box">' + modeTabs + (state.scoreMode === 'voice' ? voiceHtml : formHtml) + '</div>' +
+      '<div id="score-live-area">' + renderScoreLiveArea(draft) + '</div>' +
     '</section>'
   }
 
@@ -1352,54 +1452,39 @@
     } else if (action === 'set-score-mode') {
       state.scoreMode = el.getAttribute('data-mode') || 'manual'
       render()
-    } else if (action === 'parse-voice-score') {
-      var vtxt = ($('#unified-voice-input') && $('#unified-voice-input').value) || ''
+    } else if (action === 'fill-voice-sample') {
+      state.scoreVoiceText = '今天体温 38.9 度，呼吸 24 次，收缩压 92，MAP 62，心率 114，血氧 93，乳酸 3.6，PCT 12.4，血小板 98，肌酐 148，意识模糊'
+      if ($('#unified-voice-input')) $('#unified-voice-input').value = state.scoreVoiceText
+      showToast('已填入急诊口述示例')
+    } else if (action === 'save-voice-score') {
+      var vtxt = ($('#unified-voice-input') && $('#unified-voice-input').value) || state.scoreVoiceText || ''
       if (!vtxt.trim()) { showToast('请先输入或粘贴语音识别文本'); return }
-      state.scoreDraft = parseVoiceToScoreInputs(vtxt, state.scoreDraft || defaultScoreInputs(prof))
+      var parsed = parseVoiceToScoreInputs(vtxt, state.scoreDraft || defaultScoreInputs(prof))
+      persistUnifiedScore(prof, parsed, '已解析并完成 3 项同源评分')
+    } else if (action === 'reset-unified-score') {
+      state.scoreDraft = null
       render()
-      showToast('已识别语音指标并填入下方表单，请点击「保存并评分」入库')
+      showToast('已恢复档案已存值')
     } else if (action === 'save-unified-score') {
       var formEl = $('#unified-score-form')
       if (!formEl) return
       var fd = new FormData(formEl)
       var inp = {
         date: fd.get('date') || today,
-        bodyTempC: Number(fd.get('bodyTempC')),
-        sbpMmhg: Number(fd.get('sbpMmhg')),
-        mapMmhg: Number(fd.get('mapMmhg')),
-        respRate: Number(fd.get('respRate')),
-        heartRate: Number(fd.get('heartRate')),
-        spo2Pct: Number(fd.get('spo2Pct')),
-        lactate: Number(fd.get('lactate')),
-        pct: Number(fd.get('pct')),
-        platelets: Number(fd.get('platelets')),
-        creatinineUmol: Number(fd.get('creatinineUmol')),
+        bodyTempC: optNum(fd.get('bodyTempC')),
+        sbpMmhg: optNum(fd.get('sbpMmhg')),
+        mapMmhg: optNum(fd.get('mapMmhg')),
+        respRate: optNum(fd.get('respRate')),
+        heartRate: optNum(fd.get('heartRate')),
+        spo2Pct: optNum(fd.get('spo2Pct')),
+        lactate: optNum(fd.get('lactate')),
+        pct: optNum(fd.get('pct')),
+        platelets: optNum(fd.get('platelets')),
+        creatinineUmol: optNum(fd.get('creatinineUmol')),
         mentalChanged: fd.get('mentalChanged') === '1',
         sourceMode: state.scoreMode
       }
-      prof.scoreInputs = inp
-      state.scoreDraft = inp
-      var labsToSave = [
-        { metricKey: 'LACTATE', value: inp.lactate, unit: 'mmol/L' },
-        { metricKey: 'PCT', value: inp.pct, unit: 'ng/mL' },
-        { metricKey: 'MAP', value: inp.mapMmhg, unit: 'mmHg' },
-        { metricKey: 'TEMP_C', value: inp.bodyTempC, unit: '°C' },
-        { metricKey: 'PLT', value: inp.platelets, unit: '×10⁹/L' },
-        { metricKey: 'CR', value: inp.creatinineUmol, unit: 'μmol/L' },
-        { metricKey: 'SPO2', value: inp.spo2Pct, unit: '%' }
-      ]
-      labsToSave.forEach(function (item) {
-        if (!isFinite(item.value)) return
-        prof.labs = (prof.labs || []).concat([{ metricKey: item.metricKey, date: inp.date, value: item.value, unit: item.unit, carePhase: '急诊/快速评分录入', method: inp.sourceMode === 'voice' ? '语音/一句话录入' : '手工快速录入', org: '患者自录' }])
-      })
-      render()
-      if (window.SEPSIS_LIVE_API) {
-        apiPost('/api/records', { kind: 'unified_score', profileKey: prof.id, payload: { inputs: inp, labsToSave: labsToSave } })
-          .then(function () { showToast('已保存并完成 3 项同源评分（写入 SQLite）') })
-          .catch(function () { showToast('已保存并更新评分（当前演示态）') })
-      } else {
-        showToast('已保存并完成 3 项同源评分')
-      }
+      persistUnifiedScore(prof, inp, '已保存并完成 3 项同源评分')
     } else if (action === 'send-ai-summary') {
       postAgentDraft(buildPublicSummaryDraft(prof))
     } else if (action === 'create-subject') {
@@ -1609,7 +1694,62 @@
     }
   }
 
+  function persistUnifiedScore(prof, inp, okMsg) {
+    prof.scoreInputs = inp
+    state.scoreDraft = null
+    var labsToSave = [
+      { metricKey: 'LACTATE', value: inp.lactate, unit: 'mmol/L' },
+      { metricKey: 'PCT', value: inp.pct, unit: 'ng/mL' },
+      { metricKey: 'MAP', value: inp.mapMmhg, unit: 'mmHg' },
+      { metricKey: 'TEMP_C', value: inp.bodyTempC, unit: '°C' },
+      { metricKey: 'PLT', value: inp.platelets, unit: '×10⁹/L' },
+      { metricKey: 'CR', value: inp.creatinineUmol, unit: 'μmol/L' },
+      { metricKey: 'SPO2', value: inp.spo2Pct, unit: '%' }
+    ]
+    labsToSave.forEach(function (item) {
+      if (item.value == null || !isFinite(item.value)) return
+      prof.labs = (prof.labs || []).concat([{ metricKey: item.metricKey, date: inp.date, value: item.value, unit: item.unit, carePhase: '急诊/快速评分录入', method: inp.sourceMode === 'voice' ? '语音/一句话录入' : '手工快速录入', org: '患者自录' }])
+    })
+    render()
+    if (window.SEPSIS_LIVE_API) {
+      apiPost('/api/records', { kind: 'unified_score', profileKey: prof.id, payload: { inputs: inp, labsToSave: labsToSave } })
+        .then(function () { showToast((okMsg || '已保存并完成 3 项同源评分') + '（写入 SQLite）') })
+        .catch(function () { showToast((okMsg || '已保存并更新评分') + '（当前演示态）') })
+    } else {
+      showToast(okMsg || '已保存并完成 3 项同源评分')
+    }
+  }
+
   function bindEvents() {
+    function syncUnifiedScoreDraft(ev) {
+      var t = ev.target
+      var form = t && t.closest && t.closest('#unified-score-form')
+      if (!form) return
+      var prof = currentProfile()
+      if (!state.scoreDraft) state.scoreDraft = Object.assign({}, defaultScoreInputs(prof))
+      var name = t.getAttribute('name')
+      if (!name) return
+      if (name === 'date') {
+        state.scoreDraft.date = t.value || (data().TODAY || '2026-11-30')
+      } else if (name === 'mentalChanged') {
+        state.scoreDraft.mentalChanged = t.value === '1'
+      } else {
+        state.scoreDraft[name] = optNum(t.value)
+      }
+      state.scoreDraft.sourceMode = state.scoreMode || 'manual'
+      var area = $('#score-live-area')
+      if (area) area.innerHTML = renderScoreLiveArea(state.scoreDraft)
+      var badge = $('#score-live-badge')
+      if (badge) badge.textContent = '⚡ 实时试算中（未保存）'
+    }
+
+    document.addEventListener('input', function (ev) {
+      if (ev.target && ev.target.id === 'unified-voice-input') {
+        state.scoreVoiceText = ev.target.value
+        return
+      }
+      syncUnifiedScoreDraft(ev)
+    })
     document.addEventListener('click', function (ev) {
       var navBtn = ev.target.closest('[data-nav]')
       if (navBtn) { state.page = navBtn.getAttribute('data-nav'); render(); return }
@@ -1647,7 +1787,10 @@
         var prof = currentProfile()
         state.sel = (prof.dashKeys && prof.dashKeys.length) ? prof.dashKeys.slice() : ['LACTATE', 'PCT', 'MAP', 'CHILL_GRADE']
         state.pinnedPoint = null
+        state.scoreDraft = null
         render()
+      } else if (t.closest && t.closest('#unified-score-form')) {
+        syncUnifiedScoreDraft(ev)
       } else if (t.id === 'chart-range') {
         state.range = t.value; render()
       } else if (t.id === 'toggle-episodes') {
